@@ -1,361 +1,71 @@
-# 🚀 Ghostty ZSH Configuration
+# mac-terminal-setup
 
-A lean terminal setup for macOS using the Ghostty terminal. No command replacements, no extra binaries — just a fast shell, a good prompt, and inline autosuggestions.
-
-## ✨ What This Setup Provides
-
-- **Inline autosuggestions** - Gray suggestion from your history as you type; `→` accepts it
-- **Git-aware prompt** - Branch name, dirty/untracked state and ahead/behind counts, shown automatically in any repo
-- **Fast startup** - Minimal plugin list and Powerlevel10k instant prompt
-- **Multi-line paste support** - No more "Are you sure?" prompts
-- **SSH terminal compatibility** - Works seamlessly when SSHing into remote devices (no more "unknown terminal type" errors)
-- **Dynamic theme support** - Automatic light/dark mode switching with high contrast colors
-- **Conda package management** with Python 3.12 environment and visual indicators
-- **Theme management** - Easy switching between light and dark modes
-
-> **Note:** This config deliberately does **not** install or alias fzf, eza, bat, fd, ripgrep, lazygit, delta or htop. `ls`, `cat`, `find`, `grep` and `top` are the real system commands.
-
-## 🎯 Quick Start
-
-### Prerequisites
-- macOS (tested on macOS 14+)
-- Homebrew installed
-- Ghostty terminal installed
-
-### One-Command Installation
+My Mac's terminal in one command: zsh for the [Rex](https://www.superlogical.com/rex) terminal, with a fast git-aware prompt, suggestions from history as you type, and `upall` to keep every package on the Mac up to date.
 
 ```bash
-# Clone this repository
-git clone https://github.com/yourusername/ghostty-zsh-config.git
-cd ghostty-zsh-config
-
-# Run the automated setup script
-chmod +x scripts/install.sh
-./scripts/install.sh
-
-# Conda is optional and off by default (~400MB, adds shell startup time).
-# Add it only if you want it:
-./scripts/install.sh --with-conda
+git clone https://github.com/shreyashguptas/mac-terminal-setup.git ~/Documents/Projects/mac-terminal-setup
+cd ~/Documents/Projects/mac-terminal-setup
+make install
 ```
 
-### Manual Installation
+Then open a new Rex tab. Run `make install` again any time: it brings the Mac in line with the repo.
 
-1. **Install Homebrew** (if not already installed):
-   ```bash
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-   ```
+## What you get
 
-2. **Install Ghostty**:
-   ```bash
-   brew install --cask ghostty
-   ```
+| | What it does | Comes from |
+|---|---|---|
+| Prompt | Folder, git branch, unsaved changes (`!2 ?1`), commits ahead/behind (`⇡1 ⇣2`); on the right, failed exit codes, slow-command timing and `user@host` over SSH | [Starship](https://starship.rs) |
+| Suggestions | Gray text from your history as you type; **→** or **End** accepts it, **Option+→** accepts one word | [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) |
+| History search | Type part of a command, press **↑** / **↓** to step through past commands containing it | [zsh-history-substring-search](https://github.com/zsh-users/zsh-history-substring-search) |
+| Command colors | Green while a command exists, red for a typo | [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting) |
+| Tab completion | Menu with arrow keys, case-insensitive, extra completions for many tools | [zsh-completions](https://github.com/zsh-users/zsh-completions) + zsh |
+| SSH tab colors | Each server gets its own background tint (same server, same color), back to normal when ssh exits | `zsh/ssh-tab-colors.zsh` |
+| `upall` | Updates this setup and every package manager on the Mac | `zsh/upall.zsh` |
+| `keys` | Prints the keyboard shortcuts | `zsh/zshrc` |
 
-3. **Install the Nerd Font** (needed for the prompt icons):
-   ```bash
-   brew install --cask font-jetbrains-mono-nerd-font
-   ```
+`ls`, `cat`, `grep`, `find` and `top` are the real macOS commands. Rex handles colors, fonts and light/dark mode itself, so there is no theme to configure here.
 
-4. **Install Conda and Python 3.12** (optional — skip if you don't use conda):
-   ```bash
-   # Download and install Miniconda
-   curl -O https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-arm64.sh
-   bash Miniconda3-latest-MacOSX-arm64.sh -b -p $HOME/miniconda3
-   rm Miniconda3-latest-MacOSX-arm64.sh
-   
-   # Initialize Conda for zsh
-   $HOME/miniconda3/bin/conda init zsh
-   
-   # Create Python 3.12 environment
-   $HOME/miniconda3/bin/conda create -n py312 python=3.12 -y
-   ```
+## upall
 
-5. **Install Oh My Zsh**:
-   ```bash
-   sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-   ```
+One command that updates everything:
 
-6. **Install Oh My Zsh plugins**:
-   ```bash
-   git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
-   git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
-   git clone https://github.com/zsh-users/zsh-completions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-completions
-   git clone https://github.com/romkatv/powerlevel10k.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/themes/powerlevel10k
-   ```
+1. pulls the latest version of this repo (when you're on `main` with no unsaved edits) and re-runs `make install`
+2. updates every package manager it finds, and what each one installed: Homebrew (and its apps), Mac App Store (`mas`), npm, pnpm, Bun, Deno, uv, pipx, Rust, Cargo apps, GitHub CLI extensions, Claude Code, mise, Conda
+3. lists macOS updates (it doesn't install them, because that can restart the Mac)
 
-7. **Copy configuration files**:
-   ```bash
-   # Ghostty reads a file literally named "config" — not "ghostty.conf".
-   mkdir -p ~/.config/ghostty/themes
-   cp configs/ghostty.conf       ~/.config/ghostty/themes/dark.conf
-   cp configs/ghostty-light.conf ~/.config/ghostty/themes/light.conf
-   cp ~/.config/ghostty/themes/dark.conf ~/.config/ghostty/config
+Each step that fails is listed at the end; the rest still run. If it finds a package manager it doesn't know yet (MacPorts, Nix, asdf, nvm, …), it says so. To support a new one, add one line to [zsh/upall.zsh](zsh/upall.zsh).
 
-   cp configs/.zshrc ~/
-   cp configs/.p10k.zsh ~/
-   ```
-
-8. **Set up theme switching**:
-   ```bash
-   # Make theme switching script executable
-   chmod +x scripts/switch-theme.sh
-   
-   # Auto-detect and apply theme
-   ./scripts/switch-theme.sh auto
-   ```
-
-9. **Restart your terminal** or run:
-   ```bash
-   source ~/.zshrc
-   ```
-
-10. **Configure your prompt** (optional):
-    ```bash
-    p10k configure
-    ```
-
-## 📁 Repository Structure
+## How it's put together
 
 ```
-ghostty-zsh-config/
-├── README.md                    # This file
-├── configs/                     # Configuration files
-│   ├── ghostty.conf            # Ghostty terminal configuration (dark mode)
-│   ├── ghostty-light.conf      # Ghostty terminal configuration (light mode)
-│   ├── .zshrc                  # ZSH configuration with aliases and functions
-│   ├── .p10k.zsh              # Powerlevel10k prompt configuration
-│   ├── ssh_config              # SSH config template for terminal compatibility
-│   └── ghostty-ssh-colors.zsh  # Auto-tints Ghostty tabs by SSH host
-├── scripts/                     # Installation and utility scripts
-│   ├── install.sh              # Automated installation script
-│   ├── update.sh               # Update all tools script
-│   └── switch-theme.sh         # Theme switching script
-└── docs/                       # Documentation
-    ├── FEATURES.md             # Detailed feature documentation
-    ├── ALIASES.md              # Complete alias reference
-    └── TROUBLESHOOTING.md      # Troubleshooting guide
+Makefile               make install / make test / make update
+Brewfile               Homebrew packages this setup needs
+scripts/install.sh     what make install runs
+zsh/zshrc              your ~/.zshrc (a link to this file)
+zsh/upall.zsh          the upall command
+zsh/ssh-tab-colors.zsh SSH tab colors
+starship.toml          prompt settings (~/.config/starship.toml links here)
+tests/sandbox-test.sh  make test
 ```
 
-## 🛠️ What Gets Installed
+- **Edit the repo, not `~/.zshrc`.** `~/.zshrc` is a link to `zsh/zshrc`, so edits show up in the next new tab.
+- **This-Mac-only lines** (secrets, work paths, lines an installer wants to add) go in `~/.zshrc.local`. It's loaded last and never touched.
+- **Anything `make install` replaces is backed up** to `~/.local/state/mac-terminal-setup/backups/`.
+- **Removing things:** delete a line from the Brewfile, or a link from `scripts/install.sh`, and the next `make install` removes it from the Mac too. It only ever removes things this repo added.
 
-### Shell Enhancements
-- **Oh My Zsh** - ZSH framework
-- **Powerlevel10k** - Fast, git-aware prompt theme
-- **zsh-autosuggestions** - Inline command suggestions from history
-- **zsh-syntax-highlighting** - Syntax highlighting as you type
-- **zsh-completions** - Enhanced tab completion
-
-### Other
-- **JetBrains Mono Nerd Font** - Supplies the prompt glyphs
-- **Conda** - Optional (`--with-conda`), with a Python 3.12 environment
-
-Only four Oh My Zsh plugins are enabled (`git`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions`) to keep shell startup fast.
-
-## ⌨️ Key Features
-
-### Autosuggestion Shortcuts
-- `→` (Right Arrow) - Accept the suggestion one character at a time
-- `End` - Accept the entire suggestion
-- `Ctrl+→` - Accept one word at a time
-- `Tab` - Show the completion menu
-- `ac-help` - Print this cheatsheet in the terminal
-
-### Useful Aliases
-- `ll` - Detailed file listing
-- `weather <city>` - Weather information
-- `glog` - Git log with graph
-
-### Conda Aliases
-- `ca <env>` - Activate conda environment
-- `cda` - Deactivate current conda environment
-- `ce` - List all conda environments
-- `ci <package>` - Install conda package
-- `cc <env> python=x.x` - Create new conda environment
-- `cr <package>` - Remove conda package
-- `cup <package>` - Update conda package
-- `csp <package>` - Search conda packages
-- `cinfo` - Show detailed conda environment information
-- `cca <env> [python_version]` - Create and activate new environment
-- `crem <env>` - Remove conda environment
-- `cpkg [env]` - List packages in environment
-- `cexp [env] [file]` - Export environment to requirements.txt
-
-### Theme Management
-- `theme` - Auto-detect and switch terminal theme
-- `theme-light` - Switch to light mode
-- `theme-dark` - Switch to dark mode
-- `theme-auto` - Auto-detect system theme
-- `theme-status` - Check current system theme
-- `reload` - Reload terminal configuration
-
-### Custom Functions
-- `mkcd <dir>` - Create directory and cd into it
-- `extract <file>` - Extract any archive format
-- `backup <file>` - Create timestamped backup
-- `killport <port>` - Kill process using specific port
-
-### SSH Host Tab Tinting
-`ssh <host>` is wrapped so each tab's background color is deterministically derived
-from the target hostname (same host always gets the same color/emoji, no lookup
-table to maintain). The tab reverts to your normal theme background on disconnect.
-Only active inside Ghostty.
-
-## 📚 Documentation
-
-- **[FEATURES.md](docs/FEATURES.md)** - Detailed feature documentation with examples
-- **[ALIASES.md](docs/ALIASES.md)** - Complete alias and function reference
-- **[TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)** - Common issues and solutions
-
-## 🎨 Theme Management
-
-### Dynamic Theme Switching
-This setup includes automatic theme detection and switching:
+## Testing changes
 
 ```bash
-# Auto-detect system theme and switch
-theme
-
-# Force specific themes
-theme-light    # Switch to light mode
-theme-dark     # Switch to dark mode
-theme-auto     # Auto-detect system theme
-
-# Check current theme
-theme-status
+make test
 ```
 
-### Color Scheme Features
-- **High Contrast**: Optimized for readability in both light and dark modes
-- **GitHub-Inspired**: Professional color palette
-- **Git Integration**: Clear visual indicators for repository status
-- **Conda Environment**: Visual display of active Python environments
-- **Directory Paths**: High-contrast blue background with white text
+Runs `make install` against a throwaway home folder (your real files aren't touched), then checks the shell starts cleanly, every feature loads, a second run changes nothing, and every command `upall` uses still accepts its flags.
 
-### Manual Theme Switching
-```bash
-# Use the standalone script
-./scripts/switch-theme.sh [light|dark|auto]
+## What `make install` does
 
-# Or use the ZSH functions
-switch_theme light
-switch_theme dark
-switch_theme auto
-```
-
-## 🔧 Customization
-
-### Customizing the Prompt
-```bash
-p10k configure
-```
-
-### Adding Custom Aliases
-Edit `~/.zshrc` and add your aliases in the "USEFUL ALIASES" section.
-
-### Customizing Ghostty
-Edit `~/.config/ghostty/ghostty.conf` to modify terminal appearance and behavior.
-
-### Customizing Themes
-- **Dark Mode**: Edit `configs/ghostty.conf`
-- **Light Mode**: Edit `configs/ghostty-light.conf`
-- **Prompt Colors**: Edit `configs/.p10k.zsh`
-
-## 🚀 Quick Commands
-
-After installation, try these commands:
-
-```bash
-# File operations
-ll                      # Detailed listing
-la                      # Include hidden files
-
-# Git operations
-gs                      # Git status
-gd                      # Git diff
-glog                    # Git log with graph
-
-# Themes
-light                   # Switch Ghostty to light mode
-dark                    # Switch Ghostty to dark mode
-theme-status            # Show the current system theme
-
-# Misc
-weather London          # Weather information
-ac-help                 # Autosuggestion / completion shortcuts
-
-# Conda and Python
-python --version        # Check Python version (3.12.11)
-conda --version         # Check Conda version
-ce                      # List conda environments
-ca py312               # Activate Python 3.12 environment
-ci numpy               # Install numpy with conda
-```
-
-## 🔄 Updates
-
-To update all tools:
-```bash
-./scripts/update.sh
-```
-
-Or manually:
-```bash
-brew update && brew upgrade
-```
-
-## 🔌 SSH Terminal Compatibility
-
-This configuration automatically fixes terminal compatibility issues when SSHing into remote devices. Ghostty terminal reports itself as "Ghostty" which remote systems don't recognize, causing errors like "unknown terminal type" and breaking commands like `clear`.
-
-**Automatic Fix**: The `.zshrc` configuration automatically detects Ghostty and sets `TERM=xterm-256color`, which is widely supported by remote systems.
-
-**Optional SSH Config**: For best results, you can copy the SSH config template:
-```bash
-mkdir -p ~/.ssh
-cp configs/ssh_config ~/.ssh/config
-```
-
-This ensures the TERM variable is properly passed through SSH connections.
-
-**Testing**: After SSHing into a remote device, verify it works:
-```bash
-ssh user@remote-host
-echo $TERM  # Should show: xterm-256color
-clear       # Should work without errors
-```
-
-See [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for more details.
-
-## 🐛 Troubleshooting
-
-See [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common issues and solutions.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📞 Support
-
-If you encounter any issues or have questions:
-
-1. Check the [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) guide
-2. Search existing [Issues](https://github.com/yourusername/ghostty-zsh-config/issues)
-3. Create a new issue with detailed information
-
-## 🙏 Acknowledgments
-
-- [Ghostty](https://github.com/ghostty-org/ghostty) - The terminal emulator
-- [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh) - ZSH framework
-- [Powerlevel10k](https://github.com/romkatv/powerlevel10k) - Prompt theme
-- [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) - Inline suggestions
-
----
-
-**Happy coding! 🚀**
+1. Installs Homebrew if it's missing, and the packages in the Brewfile
+2. Links `~/.zshrc` and `~/.config/starship.toml` to the repo (backing up anything already there)
+3. Cleans up the older Ghostty / Oh My Zsh / Powerlevel10k setup this repo used to install
+4. Sets up Rex: Tab completion for the `rex` command, and Rex's terminal type (`rex terminfo setup`)
+5. Sets two git defaults: `push.autoSetupRemote` (so the prompt can show ahead/behind) and `fetch.prune`
+6. Checks a new shell starts without errors and reports how fast
