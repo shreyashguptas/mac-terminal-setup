@@ -105,6 +105,34 @@ ln -sfn /nonexistent/zshrc "$FAKE_HOME/.zshrc"
 in_home "$REPO/scripts/install.sh" ${install_args[@]+"${install_args[@]}"} > "$SANDBOX/install4.log" 2>&1
 check "stale link from a moved folder is fixed" test "$(readlink "$FAKE_HOME/.zshrc")" = "$REPO/zsh/zshrc"
 
+echo; echo "== Old-setup Homebrew leftovers (stand-in brew, nothing real is uninstalled)"
+LEFT="$SANDBOX/leftovers"; mkdir -p "$LEFT/bin" "$LEFT/home" "$LEFT/prefix/share/zsh/site-functions"
+SF="$LEFT/prefix/share/zsh/site-functions"
+ln -s /nonexistent/Ghostty.app/_ghostty "$SF/_ghostty"      # link into a deleted app
+echo '#compdef keepme' > "$LEFT/keepme"; ln -s "$LEFT/keepme" "$SF/_keepme"
+touch "$LEFT/installed-ghostty" "$LEFT/installed-font-jetbrains-mono-nerd-font" "$LEFT/installed-btop"
+cat > "$LEFT/bin/brew" <<EOF
+#!/bin/sh
+echo "brew \$*" >> "$LEFT/calls.log"
+case "\$*" in
+  --version) echo "Homebrew 9.9.9" ;;
+  --prefix)  echo "$LEFT/prefix" ;;
+  "list --cask "*) exec test -e "$LEFT/installed-\$3" ;;
+  "uninstall --cask --force "*) rm -f "$LEFT/installed-\$4" ;;
+esac
+exit 0
+EOF
+chmod +x "$LEFT/bin/brew"
+HOME="$LEFT/home" PATH="$LEFT/bin:$PATH" "$REPO/scripts/install.sh" > "$SANDBOX/leftovers.log" 2>&1
+check "install with old casks succeeds"       test $? -eq 0
+check "old Ghostty cask uninstalled"          test ! -e "$LEFT/installed-ghostty"
+check "old Nerd Font cask uninstalled"        test ! -e "$LEFT/installed-font-jetbrains-mono-nerd-font"
+check "other casks left alone"                test -e "$LEFT/installed-btop"
+check "broken completion link removed"        test ! -L "$SF/_ghostty"
+check "working completion link kept"          test -L "$SF/_keepme"
+HOME="$LEFT/home" PATH="$LEFT/bin:$PATH" "$REPO/scripts/install.sh" > "$SANDBOX/leftovers2.log" 2>&1
+check "second run has nothing to clean up"    grep -q 'nothing to clean up' "$SANDBOX/leftovers2.log"
+
 echo; echo "== upall's commands still accept their flags (tools on this Mac)"
 has_flag() {  # has_flag tool "help command" flag
   command -v "$1" >/dev/null || return 0

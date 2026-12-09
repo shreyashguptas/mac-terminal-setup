@@ -65,7 +65,7 @@ Runs `make install` against a throwaway home folder (your real files aren't touc
 
 1. Installs Homebrew if it's missing, and the packages in the Brewfile
 2. Links `~/.zshrc` and `~/.config/starship.toml` to the repo (backing up anything already there)
-3. Cleans up the older Ghostty / Oh My Zsh / Powerlevel10k setup this repo used to install
+3. Cleans up the older Ghostty / Oh My Zsh / Powerlevel10k setup this repo used to install, including the Ghostty app and JetBrains Mono Nerd Font it installed with Homebrew (add `cask "ghostty"` to the Brewfile to keep Ghostty), and Tab-completion links left pointing at deleted apps
 4. Sets up Rex: Tab completion for the `rex` command, and Rex's terminal type (`rex terminfo setup`)
 5. Sets two git defaults: `push.autoSetupRemote` (so the prompt can show ahead/behind) and `fetch.prune`
 6. Checks a new shell starts without errors and reports how fast
