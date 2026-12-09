@@ -1,0 +1,276 @@
+# ~/.zshrc — managed by mac-terminal-setup.
+#
+# ~/.zshrc is a link to zsh/zshrc in the repo, so edit the repo copy; `make install`
+# keeps the link in place. Lines that should stay on this Mac only (secrets,
+# work-only paths, things an installer wants to append) go in ~/.zshrc.local,
+# which is loaded at the end and is never touched by `make install`.
+
+# Where the repo lives, found by following the ~/.zshrc link.
+typeset -g MAC_TERMINAL_SETUP_DIR=${${(%):-%x}:A:h:h}
+
+# ===== PATH =====
+# Homebrew normally comes from ~/.zprofile; this covers shells that skip it.
+if [[ -z $HOMEBREW_PREFIX ]]; then
+  for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    [[ -x $_brew ]] && { eval "$($_brew shellenv zsh)"; break; }
+  done
+  unset _brew
+fi
+
+export BUN_INSTALL="$HOME/.bun"
+export PNPM_HOME="$HOME/Library/pnpm"
+typeset -U path   # no duplicate PATH entries
+path=(
+  "$HOME/.local/bin"
+  "$BUN_INSTALL/bin"
+  "$PNPM_HOME/bin"
+  "$PNPM_HOME"
+  "/Applications/Visual Studio Code.app/Contents/Resources/app/bin"
+  $path
+)
+# Rex puts its `rex` command in REX_BIN_DIR; keep it first so the right copy wins.
+[[ -n $REX_BIN_DIR ]] && path=("$REX_BIN_DIR" $path)
+
+# ===== ENVIRONMENT =====
+if (( $+commands[code] )); then
+  export EDITOR='code --wait' VISUAL='code --wait'
+else
+  export EDITOR='vim' VISUAL='vim'
+fi
+export BROWSER='open'
+export CLICOLOR=1          # colors for the real `ls`, no alias needed
+
+# ===== HISTORY =====
+HISTFILE=~/.zsh_history
+HISTSIZE=50000
+SAVEHIST=50000
+setopt EXTENDED_HISTORY       # save when each command ran
+setopt HIST_IGNORE_ALL_DUPS   # keep only the newest copy of a repeated command
+setopt HIST_IGNORE_SPACE      # a command starting with a space is not saved
+setopt HIST_REDUCE_BLANKS
+setopt HIST_VERIFY            # `!!` shows the command before running it
+setopt SHARE_HISTORY          # all open tabs share one history
+
+# ===== SHELL OPTIONS =====
+setopt AUTO_CD                # type a folder name to cd into it
+setopt AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+setopt INTERACTIVE_COMMENTS   # allow # comments on the command line
+setopt NO_BEEP
+
+# ===== COMPLETION (Tab) =====
+fpath=(
+  "$HOME/.local/share/zsh/site-functions"          # rex and other generated completions
+  ${HOMEBREW_PREFIX:+"$HOMEBREW_PREFIX/share/zsh-completions"}
+  ${HOMEBREW_PREFIX:+"$HOMEBREW_PREFIX/share/zsh/site-functions"}
+  $fpath
+)
+[[ -s "$BUN_INSTALL/_bun" ]] && fpath=("$BUN_INSTALL" $fpath)
+
+autoload -Uz compinit
+_zcompdump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-$ZSH_VERSION"
+[[ -d ${_zcompdump:h} ]] || mkdir -p ${_zcompdump:h}
+# Rebuild the completion cache when it's a day old or a completion folder changed
+# (something new was installed); otherwise load it as-is, which is much faster.
+_zstale=( $_zcompdump(N.mh+24) )
+for _d in $fpath; do [[ $_d -nt $_zcompdump ]] && { _zstale+=($_d); break; }; done
+if (( ${#_zstale} )) || [[ ! -s $_zcompdump ]]; then
+  compinit -i -d "$_zcompdump"
+else
+  compinit -C -i -d "$_zcompdump"
+fi
+unset _zcompdump _zstale _d
+
+zstyle ':completion:*' menu select
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*:descriptions' format ' %F{yellow}-- %d --%f'
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/compcache"
+# Case-insensitive, then partial-word matching (e.g. f-b → foo-bar).
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+zstyle ':completion:*' squeeze-slashes true
+
+# ===== KEYS =====
+bindkey -e                                  # emacs-style line editing (the default)
+bindkey '^I' expand-or-complete-prefix      # Tab
+bindkey '^[[H' beginning-of-line            # Home
+bindkey '^[[F' end-of-line                  # End
+bindkey '^[[3~' delete-char                 # Delete
+bindkey '^[[1;3D' backward-word             # Option+Left
+bindkey '^[[1;3C' forward-word              # Option+Right
+bindkey '^[b' backward-word                 # Option+Left (Esc+b form)
+bindkey '^[f' forward-word                  # Option+Right (Esc+f form)
+bindkey '^[[1;5D' backward-word             # Ctrl+Left
+bindkey '^[[1;5C' forward-word              # Ctrl+Right
+autoload -Uz edit-command-line && zle -N edit-command-line
+bindkey '^X^E' edit-command-line            # Ctrl+X Ctrl+E: edit the line in $EDITOR
+
+# ===== PLUGINS (from Homebrew, updated by `upall`) =====
+_plug="${HOMEBREW_PREFIX:-/opt/homebrew}/share"
+
+# Gray inline suggestion from your history; Right Arrow or End accepts it,
+# Option+Right / Ctrl+Right accepts one word.
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=200
+if [[ -r $_plug/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+  source $_plug/zsh-autosuggestions/zsh-autosuggestions.zsh
+  # Up/Down history search (below) replaces the line, so drop the old suggestion then.
+  ZSH_AUTOSUGGEST_CLEAR_WIDGETS+=(history-substring-search-up history-substring-search-down)
+fi
+
+# Colors commands as you type (green = exists, red = typo). Must load after the
+# other widgets, and before history-substring-search.
+[[ -r $_plug/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
+  source $_plug/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# Type part of a command, then Up/Down cycles through past commands containing it.
+if [[ -r $_plug/zsh-history-substring-search/zsh-history-substring-search.zsh ]]; then
+  source $_plug/zsh-history-substring-search/zsh-history-substring-search.zsh
+  HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE=1
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+  bindkey '^[OA' history-substring-search-up      # same keys in "application mode"
+  bindkey '^[OB' history-substring-search-down
+  bindkey '^P' history-substring-search-up
+  bindkey '^N' history-substring-search-down
+fi
+unset _plug
+
+# ===== PROMPT (Starship; settings in starship.toml) =====
+if (( $+commands[starship] )); then
+  export STARSHIP_CONFIG="$HOME/.config/starship.toml"
+  eval "$(starship init zsh)"
+else
+  PROMPT='%F{blue}%~%f %# '
+fi
+
+# ===== ALIASES =====
+# Navigation
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias .....='cd ../../../..'
+alias -- -='cd -'
+alias projects='cd ~/Documents/Projects'
+alias docs='cd ~/Documents'
+alias downloads='cd ~/Downloads'
+alias desktop='cd ~/Desktop'
+
+# Listing (the real macOS `ls`; colors come from CLICOLOR above)
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+
+# Git
+alias gs='git status'
+alias ga='git add'
+alias gc='git commit'
+alias gp='git push'
+alias gl='git pull'
+alias gd='git diff'
+alias gb='git branch'
+alias gco='git checkout'
+alias gcm='git checkout main'
+alias gcb='git checkout -b'
+alias gst='git stash'
+alias gsp='git stash pop'
+alias glog='git log --oneline --graph --decorate'
+
+# Safety nets and handy defaults
+alias cp='cp -i'
+alias mv='mv -i'
+alias rm='rm -i'
+alias mkdir='mkdir -pv'
+alias df='df -h'
+alias du='du -h'
+alias grep='grep --color=auto'
+
+# System
+alias c='clear'
+alias h='history'
+alias j='jobs -l'
+alias path='print -l $path'
+alias now='date +"%T"'
+alias nowdate='date +"%d-%m-%Y"'
+alias reload='exec zsh'
+alias ports='lsof -iTCP -sTCP:LISTEN -n -P'
+alias myip='curl -s https://ipinfo.io/ip; echo'
+alias localip='ipconfig getifaddr en0'
+alias psmem='ps aux | sort -nr -k 4 | head -20'
+alias pscpu='ps aux | sort -nr -k 3 | head -20'
+alias psgrep='ps aux | grep -v grep | grep -i -e VSZ -e'
+
+# Python (macOS only ships python3)
+alias py='python3'
+alias serve='python3 -m http.server'
+alias json='python3 -m json.tool'
+
+# macOS
+alias showfiles='defaults write com.apple.finder AppleShowAllFiles YES; killall Finder'
+alias hidefiles='defaults write com.apple.finder AppleShowAllFiles NO; killall Finder'
+alias flushdns='sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder'
+
+# ===== FUNCTIONS =====
+mkcd() { command mkdir -p -- "$1" && cd -- "$1"; }
+
+killport() { lsof -ti:"$1" | xargs kill -9; }
+
+weather() { curl -s "wttr.in/$1"; }
+
+backup() { command cp -- "$1" "$1.backup.$(date +%Y%m%d_%H%M%S)"; }
+
+extract() {
+  if [[ ! -f $1 ]]; then echo "'$1' is not a file"; return 1; fi
+  case $1 in
+    *.tar.bz2|*.tbz2) tar xjf "$1" ;;
+    *.tar.gz|*.tgz)   tar xzf "$1" ;;
+    *.tar.xz)         tar xJf "$1" ;;
+    *.tar)            tar xf "$1" ;;
+    *.bz2)            bunzip2 "$1" ;;
+    *.gz)             gunzip "$1" ;;
+    *.zip)            unzip "$1" ;;
+    *.Z)              uncompress "$1" ;;
+    *.7z)             7z x "$1" ;;
+    *)                echo "'$1' cannot be extracted by extract"; return 1 ;;
+  esac
+}
+
+# Who registered and hosts a domain: domaininfo example.com
+domaininfo() {
+  local d=${1#*://}; d=${d%%/*}; local w=$(whois $d 2>/dev/null)
+  local ip=$(dig +short A $d | grep -E '^[0-9.]+$' | head -1); local iw=$(whois $ip 2>/dev/null)
+  echo "== $d =="
+  echo "Registrar:   $(echo $w | grep -m1 -iE '^ *Registrar:' | sed 's/^[^:]*: *//')"
+  echo "Created:     $(echo $w | grep -m1 -iE 'Creation Date' | sed 's/^[^:]*: *//')"
+  echo "DNS (NS):    $(dig +short NS $d | tr '\n' ' ')"
+  echo "IP:          $(dig +short A $d | grep -E '^[0-9.]+$' | tr '\n' ' ')"
+  echo "Hosted by:   $( (echo $iw | grep -iE '^(OrgName|org-name):'; echo $iw | grep -iE '^(descr|netname):') | head -1 | sed 's/^[^:]*: *//')"
+  echo "Email (MX):  $(dig +short MX $d | sort -n | head -3 | awk '{print $2}' | tr '\n' ' ')"
+  echo "Web server:  $(curl -sIL -m 8 https://$d | grep -iE '^(server|x-powered-by|via):' | tr -d '\r' | sort -u | tr '\n' ' ')"
+}
+
+# Cheat sheet for the typing helpers.
+keys() {
+  cat <<'HELP'
+Suggestions (gray text after the cursor, from your history)
+  Right Arrow or End        accept the whole suggestion
+  Option+Right, Ctrl+Right  accept one word
+Searching past commands
+  type part of it, then Up / Down    step through past commands containing it
+  Ctrl+R                    search all history
+Tab
+  Tab                       complete; press again for a menu, arrows to pick
+Editing
+  Ctrl+X Ctrl+E             open the current line in your editor
+  Option+Left / Right       move one word
+Updating
+  upall                     update this setup and every package manager on the Mac
+HELP
+}
+
+# ===== MODULES FROM THIS REPO =====
+source "$MAC_TERMINAL_SETUP_DIR/zsh/upall.zsh"
+source "$MAC_TERMINAL_SETUP_DIR/zsh/ssh-tab-colors.zsh"
+
+# ===== THIS MAC ONLY =====
+if [[ -r ~/.zshrc.local ]]; then source ~/.zshrc.local; fi

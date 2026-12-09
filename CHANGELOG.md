@@ -2,7 +2,41 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [3.0.0] - 2026-12-09
+
+Renamed from ghostty-zsh-config to **mac-terminal-setup**; moved from Ghostty to the Rex terminal.
+
+### Added
+- `make install` as the single install command. Safe to re-run: it removes Homebrew
+  packages and links that the repo no longer lists, and cleans up the old Ghostty /
+  Oh My Zsh / Powerlevel10k files (backing up anything it replaces).
+- `upall`: pulls this repo, re-runs `make install`, then updates every package manager
+  it finds (Homebrew, mas, npm, pnpm, Bun, Deno, uv, pipx, Rust, Cargo, gh, Claude Code,
+  mise, Conda) and lists macOS updates. Reports failures at the end and names package
+  managers it doesn't support yet.
+- Starship prompt (replaces Powerlevel10k): same layout, plain symbols, no Nerd Font needed.
+- Up/Down arrow history search (zsh-history-substring-search).
+- `make test`: installs into a throwaway home folder and checks everything, including the
+  flags of every command upall runs.
+- `keys` cheat sheet; `~/.zshrc.local` for lines that stay on one Mac.
+- Rex setup: Tab completion for `rex`, `rex terminfo setup`.
+
+### Changed
+- Plugins load straight from Homebrew instead of Oh My Zsh (faster start, updated by upall).
+- SSH tab colors now work in Rex, follow light/dark mode, and reset even after Ctrl+C.
+- `EDITOR` is `code --wait` when VS Code's command is available (plain `code` returned
+  before you finished editing), otherwise vim.
+- pnpm's global folder is on PATH (`pnpm update -g` failed without it).
+
+### Removed
+- Ghostty configs, theme switching (`light`, `dark`, `theme-*`), and the Ghostty TERM workarounds.
+- Oh My Zsh and Powerlevel10k.
+- Conda aliases (Conda isn't installed; `cc` was also hiding the C compiler).
+- Aliases that were broken on macOS: `ps` (`ps auxf`), `ports` (Linux `netstat` flags),
+  `free`, `wget`, `pip`. `ports`, `psmem` and `pscpu` now use macOS commands.
+- `configs/ssh_config` (Rex's `rex terminfo setup` replaces it).
+
+## [2.1.0] - 2026-09-20
 
 ### Added
 - `configs/ghostty-ssh-colors.zsh` — wraps `ssh` to tint the Ghostty tab's
