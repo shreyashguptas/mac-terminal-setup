@@ -149,6 +149,23 @@ for f in "$HOME/.ghostty-ssh-colors.zsh" "$HOME"/.zcompdump* "$HOME"/.cache/p10k
          "$HOME"/.cache/gitstatus; do
   [[ -e $f || -L $f ]] && { rm -rf "$f"; ok "removed ${f/#$HOME/~}"; cleaned=true; }
 done
+if $USE_BREW; then
+  # Homebrew apps the old setup installed. Add one to the Brewfile to keep it.
+  for cask in ghostty font-jetbrains-mono-nerd-font; do
+    grep -qE "^cask \"$cask\"" "$REPO/Brewfile" && continue
+    brew list --cask "$cask" >/dev/null 2>&1 || continue
+    # --force: also works when the app was already dragged to the Trash.
+    if brew uninstall --cask --force "$cask" >/dev/null 2>&1; then
+      ok "uninstalled $cask (installed by the old setup)"; cleaned=true
+    else
+      note "couldn't uninstall $cask; run: brew uninstall --cask --force $cask"
+    fi
+  done
+  # A completion link into a deleted app makes compinit print an error in every new shell.
+  for f in "$(brew --prefix)"/share/zsh/site-functions/*; do
+    [[ -L $f && ! -e $f ]] && { rm "$f"; ok "removed broken completion link ${f##*/}"; cleaned=true; }
+  done
+fi
 $cleaned || ok "nothing to clean up"
 
 # ---------------------------------------------------------------- Rex
